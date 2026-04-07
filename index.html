@@ -117,10 +117,13 @@
                 <h2 class="text-2xl md:text-3xl font-bold text-slate-800">Partie 0 : Préparation des VMs</h2>
             </div>
             
-            <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg mb-6 shadow-sm">
+            <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg mb-6 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <p class="text-blue-800 font-medium">
                     <i class="fa-solid fa-network-wired mr-2"></i>Réseau : Les deux machines doivent être sur le même segment (ex: NAT ou Réseau Interne).
                 </p>
+                <button onclick="openNetModal()" class="flex-shrink-0 bg-blue-600 text-white hover:bg-blue-700 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors shadow-sm flex items-center gap-2" title="Guide de configuration réseau">
+                    <i class="fa-solid fa-circle-question"></i> Guide Réseau
+                </button>
             </div>
 
             <div class="grid md:grid-cols-2 gap-6">
@@ -434,6 +437,111 @@ sudo systemctl restart apache2</code></pre>
             </div>
         </section>
 
+        <!-- Modal Réseau (Astuce NetworkManager) -->
+        <div id="net-modal" class="fixed inset-0 z-[100] hidden items-center justify-center">
+            <!-- Overlay -->
+            <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeNetModal()"></div>
+            
+            <!-- Modal Content -->
+            <div class="relative bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto m-4">
+                <div class="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center z-10">
+                    <h3 class="text-xl font-bold text-slate-800"><i class="fa-solid fa-network-wired text-blue-500 mr-2"></i>Configuration Réseau (Debian 13)</h3>
+                    <button onclick="closeNetModal()" class="text-slate-400 hover:text-slate-700 transition-colors">
+                        <i class="fa-solid fa-xmark text-2xl"></i>
+                    </button>
+                </div>
+                
+                <div class="p-6 space-y-6">
+                    <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded">
+                        <h4 class="font-bold text-amber-800 mb-1">⚠️ Avant de commencer</h4>
+                        <p class="text-sm text-amber-700">Assurez-vous que le nom de votre connexion est bien "Wired connection 1". Pour vérifier, tapez : <code class="bg-amber-100 px-1 rounded font-mono text-xs">nmcli connection show</code>. Si le nom est différent, remplacez-le dans les commandes ci-dessous.</p>
+                    </div>
+
+                    <!-- VM BDD Net -->
+                    <div>
+                        <h4 class="font-bold text-slate-800 mb-2 flex items-center"><i class="fa-solid fa-database text-red-500 mr-2"></i>VM-BDD (Objectif : IP fixe 192.168.17.10)</h4>
+                        <p class="text-sm font-medium text-slate-700 mb-1">1. Appliquer les paramètres statiques :</p>
+                        <div class="code-block relative bg-[#1e1e1e] rounded-lg border border-slate-700 shadow-sm mb-2">
+                            <div class="flex justify-between items-center px-4 py-2 border-b border-slate-700 bg-[#2d2d2d] rounded-t-lg">
+                                <span class="text-xs font-mono text-gray-400">Bash</span>
+                                <button class="text-gray-400 hover:text-white transition-colors" onclick="copyCode(this)"><i class="fa-regular fa-copy"></i></button>
+                            </div>
+                            <pre class="p-4 text-sm font-mono text-gray-300 whitespace-pre-wrap"><code>sudo nmcli connection modify "Wired connection 1" \
+ipv4.addresses 192.168.17.10/24 \
+ipv4.gateway 192.168.17.254 \
+ipv4.dns "1.1.1.1 8.8.8.8" \
+ipv4.method manual</code></pre>
+                        </div>
+                        <p class="text-xs text-slate-500 mb-3 italic">Note : vérifiez que votre passerelle/gateway est bien .254 ou .1 selon votre configuration VMWare/VirtualBox.</p>
+                        
+                        <p class="text-sm font-medium text-slate-700 mb-1">2. Redémarrer l'interface (Sécurisé) :</p>
+                        <div class="code-block relative bg-[#1e1e1e] rounded-lg border border-slate-700 shadow-sm">
+                            <div class="flex justify-between items-center px-4 py-2 border-b border-slate-700 bg-[#2d2d2d] rounded-t-lg">
+                                <span class="text-xs font-mono text-gray-400">Bash</span>
+                                <button class="text-gray-400 hover:text-white transition-colors" onclick="copyCode(this)"><i class="fa-regular fa-copy"></i></button>
+                            </div>
+                            <pre class="p-4 text-sm font-mono text-gray-300 whitespace-pre-wrap"><code>(sleep 2 && sudo nmcli connection up "Wired connection 1") & sudo nmcli connection down "Wired connection 1"</code></pre>
+                        </div>
+                    </div>
+
+                    <hr class="border-slate-200">
+
+                    <!-- VM WEB Net -->
+                    <div>
+                        <h4 class="font-bold text-slate-800 mb-2 flex items-center"><i class="fa-solid fa-server text-blue-500 mr-2"></i>VM-WEB (Objectif : IP fixe 192.168.17.20)</h4>
+                        <p class="text-sm font-medium text-slate-700 mb-1">1. Appliquer les paramètres statiques :</p>
+                        <div class="code-block relative bg-[#1e1e1e] rounded-lg border border-slate-700 shadow-sm mb-2">
+                            <div class="flex justify-between items-center px-4 py-2 border-b border-slate-700 bg-[#2d2d2d] rounded-t-lg">
+                                <span class="text-xs font-mono text-gray-400">Bash</span>
+                                <button class="text-gray-400 hover:text-white transition-colors" onclick="copyCode(this)"><i class="fa-regular fa-copy"></i></button>
+                            </div>
+                            <pre class="p-4 text-sm font-mono text-gray-300 whitespace-pre-wrap"><code>sudo nmcli connection modify "Wired connection 1" \
+ipv4.addresses 192.168.17.20/24 \
+ipv4.gateway 192.168.17.254 \
+ipv4.dns "1.1.1.1 8.8.8.8" \
+ipv4.method manual</code></pre>
+                        </div>
+                        <p class="text-sm font-medium text-slate-700 mb-1">2. Redémarrer l'interface (Sécurisé) :</p>
+                        <div class="code-block relative bg-[#1e1e1e] rounded-lg border border-slate-700 shadow-sm">
+                            <div class="flex justify-between items-center px-4 py-2 border-b border-slate-700 bg-[#2d2d2d] rounded-t-lg">
+                                <span class="text-xs font-mono text-gray-400">Bash</span>
+                                <button class="text-gray-400 hover:text-white transition-colors" onclick="copyCode(this)"><i class="fa-regular fa-copy"></i></button>
+                            </div>
+                            <pre class="p-4 text-sm font-mono text-gray-300 whitespace-pre-wrap"><code>(sleep 2 && sudo nmcli connection up "Wired connection 1") & sudo nmcli connection down "Wired connection 1"</code></pre>
+                        </div>
+                    </div>
+
+                    <!-- Test -->
+                    <div class="bg-slate-50 p-4 border border-slate-200 rounded-lg">
+                        <h4 class="font-bold text-slate-800 mb-3">✅ Étape 3 : Vérification et Test du "Pont"</h4>
+                        
+                        <p class="text-sm font-medium text-slate-700 mb-1">1. Vérifier l'IP sur chaque machine :</p>
+                        <div class="code-block relative bg-[#1e1e1e] rounded-lg border border-slate-700 shadow-sm mb-3">
+                            <div class="flex justify-between items-center px-4 py-2 border-b border-slate-700 bg-[#2d2d2d] rounded-t-lg">
+                                <span class="text-xs font-mono text-gray-400">Bash</span>
+                                <button class="text-gray-400 hover:text-white transition-colors" onclick="copyCode(this)"><i class="fa-regular fa-copy"></i></button>
+                            </div>
+                            <pre class="p-4 text-sm font-mono text-gray-300 whitespace-pre-wrap"><code>ip a | grep inet</code></pre>
+                        </div>
+
+                        <p class="text-sm font-medium text-slate-700 mb-1">2. Test de connectivité (Depuis VM-WEB vers VM-BDD) :</p>
+                        <p class="text-sm text-slate-600 mb-2">Sur la VM-WEB, essayez de "pinguer" la base de données :</p>
+                        <div class="code-block relative bg-[#1e1e1e] rounded-lg border border-slate-700 shadow-sm mb-3">
+                            <div class="flex justify-between items-center px-4 py-2 border-b border-slate-700 bg-[#2d2d2d] rounded-t-lg">
+                                <span class="text-xs font-mono text-gray-400">Bash</span>
+                                <button class="text-gray-400 hover:text-white transition-colors" onclick="copyCode(this)"><i class="fa-regular fa-copy"></i></button>
+                            </div>
+                            <pre class="p-4 text-sm font-mono text-gray-300 whitespace-pre-wrap"><code>ping -c 4 192.168.17.10</code></pre>
+                        </div>
+                        <ul class="text-sm text-slate-600 space-y-2 mt-3">
+                            <li><i class="fa-solid fa-check text-green-500 mr-1"></i> <span class="font-bold">Si ça répond :</span> Le réseau est parfait. Vous pouvez passer à l'installation.</li>
+                            <li><i class="fa-solid fa-xmark text-red-500 mr-1"></i> <span class="font-bold">Si ça ne répond pas :</span> Vérifiez que vos deux VMs sont bien sur le même segment réseau dans votre logiciel de virtualisation.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
     </main>
 
     <footer class="bg-slate-900 text-slate-400 py-8 text-center">
@@ -488,6 +596,21 @@ sudo systemctl restart apache2</code></pre>
                 menu.classList.add('hidden');
             });
         });
+
+        // Gestion de la modale réseau
+        const netModal = document.getElementById('net-modal');
+        
+        function openNetModal() {
+            netModal.classList.remove('hidden');
+            netModal.classList.add('flex');
+            document.body.style.overflow = 'hidden'; // Empêche le scroll de la page
+        }
+
+        function closeNetModal() {
+            netModal.classList.add('hidden');
+            netModal.classList.remove('flex');
+            document.body.style.overflow = 'auto'; // Réactive le scroll
+        }
     </script>
 </body>
 </html>
